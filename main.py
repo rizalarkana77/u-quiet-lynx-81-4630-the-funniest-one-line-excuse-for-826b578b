@@ -1,45 +1,59 @@
 #!/usr/bin/env python3
-"""Birthday excuse entry: validate one funny line and save it as entry.txt."""
+"""Deliver a one-line excuse for a birthday that management failed."""
 
 import os
 import sys
+from pathlib import Path
 
-ENTRY = (
-    "I bought you a card in March, hid it somewhere safe, and now it's in "
-    "witness protection with my spare keys and every good intention."
+LINE = (
+    "I outsourced your birthday to three alarms, a calendar invite, and "
+    "your mother, then acted shocked when none of my employees bought a cake."
 )
-CHARACTER_LIMIT = 200
+MAX_CHARS = 200
 
 
-def check_entry(text: str) -> None:
-    # Guard the three rules the competition cares about: present, one
-    # line, and short enough that the joke lands before the cap does.
+def problems(text):
+    """Return every rule the line breaks; an empty list means it passes."""
+    found = []
     if not text.strip():
-        raise ValueError("entry is empty")
+        found.append("the excuse is blank, which is honest but not funny")
     if "\n" in text or "\r" in text:
-        raise ValueError("entry must stay on one line")
-    if len(text) > CHARACTER_LIMIT:
-        raise ValueError(f"entry is {len(text)} chars, limit is {CHARACTER_LIMIT}")
+        found.append("the excuse sprawls over more than one line")
+    if len(text) > MAX_CHARS:
+        found.append(f"the excuse runs {len(text)} chars, cap is {MAX_CHARS}")
+    return found
 
 
-def save_entry(text: str) -> str:
-    preferred = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    for folder in (preferred, "output"):
+def deliver(text):
+    """Write entry.txt to the first folder that accepts it.
+
+    The contest runner provides /output; the local fallbacks exist so a
+    plain `python3 main.py` on a laptop still produces the entry file
+    instead of dying on a permission error.
+    """
+    candidates = [os.environ.get("MAKEFUN_OUTPUT_DIR"), "/output", "output"]
+    for folder in candidates:
+        if not folder:
+            continue
         try:
-            os.makedirs(folder, exist_ok=True)
-            destination = os.path.join(folder, "entry.txt")
-            with open(destination, "w", encoding="utf-8") as handle:
-                handle.write(text)
-            return destination
+            target = Path(folder)
+            target.mkdir(parents=True, exist_ok=True)
+            path = target / "entry.txt"
+            path.write_text(text, encoding="utf-8")
+            return path
         except OSError:
             continue
-    raise OSError("could not write entry.txt anywhere")
+    raise OSError("every output folder refused the excuse")
 
 
-def main() -> int:
-    check_entry(ENTRY)
-    destination = save_entry(ENTRY)
-    print(f"saved {len(ENTRY)} characters to {destination}")
+def main():
+    faults = problems(LINE)
+    if faults:
+        for fault in faults:
+            print(f"invalid entry: {fault}", file=sys.stderr)
+        return 1
+    where = deliver(LINE)
+    print(f"entry.txt written to {where} ({len(LINE)} of {MAX_CHARS} chars)")
     return 0
 
 
