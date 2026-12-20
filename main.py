@@ -12,6 +12,8 @@ CHARACTER_LIMIT = 200
 
 
 def check_entry(text: str) -> None:
+    # Guard the three rules the competition cares about: present, one
+    # line, and short enough that the joke lands before the cap does.
     if not text.strip():
         raise ValueError("entry is empty")
     if "\n" in text or "\r" in text:
